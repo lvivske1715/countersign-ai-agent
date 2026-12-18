@@ -8,4 +8,16 @@ export const apiPaths = {
     members: () => '/workspace/members',
     roles: () => '/workspace/roles',
   },
+  tools: {
+    list: () => '/tools',
+    policy: (name: string) => `/tools/${encodeURIComponent(name)}/policy`,
+    test: (name: string) => `/tools/${encodeURIComponent(name)}/test`,
+  },
+  crm: {
+    contacts: () => '/crm/contacts',
+    tasks: () => '/crm/tasks',
+    bookings: () => '/crm/bookings',
+    openings: () => '/crm/bookings/openings',
+    emails: () => '/crm/emails',
+  },
 };

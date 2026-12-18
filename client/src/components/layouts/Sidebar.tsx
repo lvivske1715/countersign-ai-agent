@@ -25,7 +25,7 @@ export function Sidebar({ session, onNavigate }: SidebarProps) {
   const { workspace, user } = session;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, overflowY: 'auto' }}>
       <Box
         component={Link}
         href={Links.index}
@@ -57,49 +57,65 @@ export function Sidebar({ session, onNavigate }: SidebarProps) {
         </Typography>
       </Box>
 
-      <List component="nav" aria-label="Main" sx={{ mt: 2, display: 'grid', gap: 0.25 }}>
-        {NAV.map(({ href, label, Icon, soon }) => {
-          const active = href === Links.index ? pathname === href : pathname.startsWith(href);
-
-          return (
-            <ListItemButton
-              key={href}
-              component={soon ? 'div' : Link}
-              href={soon ? undefined : href}
-              onClick={soon ? undefined : onNavigate}
-              selected={active}
-              disabled={soon}
-              aria-current={active ? 'page' : undefined}
-              sx={{
-                py: 0.9,
-                '&.Mui-selected': {
-                  bgcolor: 'primary.main',
-                  color: 'primary.contrastText',
-                  '& .MuiListItemIcon-root': { color: 'inherit' },
-                  '&:hover': { bgcolor: 'primary.dark' },
-                },
-                '&.Mui-disabled': { opacity: 1, color: 'text.disabled' },
-              }}
+      <Box component="nav" aria-label="Main" sx={{ mt: 2.5, display: 'grid', gap: 2.5 }}>
+        {NAV.map((section) => (
+          <Box key={section.label}>
+            <Typography
+              variant="kicker"
+              color="text.disabled"
+              component="h2"
+              sx={{ px: 1.5, mb: 0.75, display: 'block' }}
             >
-              <ListItemIcon sx={{ minWidth: 34, color: 'text.secondary' }}>
-                <Icon fontSize="small" />
-              </ListItemIcon>
-              <ListItemText
-                primary={label}
-                slotProps={{ primary: { sx: { fontSize: 14, fontWeight: active ? 600 : 500 } } }}
-              />
-              {soon && (
-                <Chip
-                  label="Soon"
-                  size="small"
-                  variant="outlined"
-                  sx={{ height: 18, fontSize: 10, color: 'text.disabled' }}
-                />
-              )}
-            </ListItemButton>
-          );
-        })}
-      </List>
+              {section.label}
+            </Typography>
+            <List disablePadding sx={{ display: 'grid', gap: 0.25 }}>
+              {section.items.map(({ href, label, Icon, soon }) => {
+                const active = href === Links.index ? pathname === href : pathname.startsWith(href);
+
+                return (
+                  <ListItemButton
+                    key={href}
+                    component={soon ? 'div' : Link}
+                    href={soon ? undefined : href}
+                    onClick={soon ? undefined : onNavigate}
+                    selected={active}
+                    disabled={soon}
+                    aria-current={active ? 'page' : undefined}
+                    sx={{
+                      py: 0.9,
+                      '&.Mui-selected': {
+                        bgcolor: 'primary.main',
+                        color: 'primary.contrastText',
+                        '& .MuiListItemIcon-root': { color: 'inherit' },
+                        '&:hover': { bgcolor: 'primary.dark' },
+                      },
+                      '&.Mui-disabled': { opacity: 1, color: 'text.disabled' },
+                    }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 34, color: 'text.secondary' }}>
+                      <Icon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={label}
+                      slotProps={{
+                        primary: { sx: { fontSize: 14, fontWeight: active ? 600 : 500 } },
+                      }}
+                    />
+                    {soon && (
+                      <Chip
+                        label="Soon"
+                        size="small"
+                        variant="outlined"
+                        sx={{ height: 18, fontSize: 10, color: 'text.disabled' }}
+                      />
+                    )}
+                  </ListItemButton>
+                );
+              })}
+            </List>
+          </Box>
+        ))}
+      </Box>
 
       <Box sx={{ mt: 'auto', p: 1.5, borderRadius: 2.5, border: 1, borderColor: 'divider' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
