@@ -1,0 +1,14 @@
+{
+  "name": "countersign",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Countersign: an AI agent that calls tools, waits for a human to approve every change, and logs each step of every run.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "build": "npm ci --prefix backend --include=dev && npm ci --prefix client --include=dev && npm run build --prefix backend && npm run build --prefix client"
+  }
+}
