@@ -15,6 +15,13 @@ export const Paths = {
   tools: {
     index: 'tools',
   },
+  crm: {
+    index: 'crm',
+    contacts: 'contacts',
+    tasks: 'tasks',
+    calendar: 'calendar',
+    outbox: 'outbox',
+  },
 } as const;
 
 export const Links = getLinksFromPaths(Paths);

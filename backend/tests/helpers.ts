@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { app } from '../src/app';
 import type { UserRole } from '../src/constants/roles';
-import { sequelize, User, Workspace } from '../src/models';
+import { BookingResource, Contact, sequelize, User, Workspace } from '../src/models';
 import { hashPassword } from '../src/services/password.service';
 
 export const TEST_PASSWORD = 'correct-horse-battery';
@@ -54,4 +54,33 @@ export async function sessionCookie(user: User) {
   }
 
   return cookie.split(';')[0]!;
+}
+
+export async function createContact(workspace: Workspace, name = 'Jane Client') {
+  return Contact.create({
+    workspaceId: workspace.id,
+    name,
+    email: `${name.toLowerCase().replace(/\W+/g, '.')}@example.com`,
+  });
+}
+
+/** A calendar open every day, all day, in one-hour slots: no lead-time or weekday surprises. */
+export async function createResource(
+  workspace: Workspace,
+  overrides: Partial<{
+    weekdays: number[];
+    opensAt: number;
+    closesAt: number;
+    slotMinutes: number;
+  }> = {},
+) {
+  return BookingResource.create({
+    workspaceId: workspace.id,
+    name: 'Room A',
+    weekdays: [1, 2, 3, 4, 5, 6, 7],
+    opensAt: 0,
+    closesAt: 24 * 60,
+    slotMinutes: 60,
+    ...overrides,
+  });
 }

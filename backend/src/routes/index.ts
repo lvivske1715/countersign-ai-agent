@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { sequelize } from '../models';
 import { authRouter } from './auth.routes';
+import { crmRouter } from './crm.routes';
+import { toolsRouter } from './tools.routes';
 import { workspaceRouter } from './workspace.routes';
 
 export const router = Router();
@@ -16,3 +18,5 @@ router.get('/health', async (_req, res) => {
 
 router.use('/auth', authRouter);
 router.use('/workspace', workspaceRouter);
+router.use('/tools', toolsRouter);
+router.use('/crm', crmRouter);

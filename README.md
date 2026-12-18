@@ -26,14 +26,14 @@ npm run db:up             # postgres:17 on localhost:5546 (creates `countersign`
 cd backend
 cp .env.example .env      # set JWT_SECRET: `openssl rand -hex 32`
 npm install
-npm run db:setup          # migrations + two demo workspaces
+npm run db:setup          # migrations + two demo workspaces with CRM data
 npm run dev               # http://localhost:4000
 ```
 
 | Script | What it does |
 | --- | --- |
 | `npm run db:migrate` / `db:migrate:undo` | Apply / revert the last migration |
-| `npm run db:seed` | Seed the demo workspaces and users |
+| `npm run db:seed` | Seed the demo workspaces, users, contacts, calendars, tasks and emails |
 | `npm test` | Integration tests against the `countersign_test` database |
 | `npm run lint` / `typecheck` | ESLint / TypeScript |
 | `npm run build && npm start` | Production build |
@@ -72,6 +72,36 @@ Every route that does something checks a permission on the server with `requireP
 
 The matrix lives in `backend/src/constants/roles.ts` and is served to the client from `GET /api/workspace/roles`, so the UI never keeps its own copy.
 
+## Tools
+
+The agent acts only through typed tools. Each one is a small module in `backend/src/tools/` with a zod input schema (served to the model as JSON Schema), a one-line `describe()` used in logs and approvals, and a `run()` that works inside a transaction.
+
+| Tool | Kind | Default roles | What it does |
+| --- | --- | --- | --- |
+| `search_contacts` | read | admin, operator | Find CRM contacts by name, email, company or phone |
+| `list_tasks` | read | admin, operator | List open or done tasks, optionally for one contact |
+| `find_open_slots` | read | admin, operator | Bookable openings for the next 1–14 days, in the workspace timezone |
+| `create_task` | **write** | admin, operator | Create a follow-up task |
+| `book_slot` | **write** | admin, operator | Book one opening for a contact |
+| `send_email` | **write** | admin | Email a contact (delivery is simulated: it lands in the Outbox) |
+
+### The per-tool permission check
+
+Every call goes through `authorizeTool()` in `backend/src/services/tool.service.ts`, in this order:
+
+1. The caller's account is still active in the workspace. The role is **re-read from the database on every call**, so it doesn't trust whatever role the caller (an HTTP request or a long-running agent run) loaded earlier.
+2. The role has `runs:create`. Viewers can never call tools.
+3. The tool is switched on for this workspace.
+4. The role is one of the tool's allowed roles. Admins change this per workspace (`tool_policies`); without a row, the tool's defaults apply.
+5. The input passes the tool's schema, and every id in it belongs to the caller's workspace.
+6. **Write tools refuse to run without an approval.** `executeTool()` throws `APPROVAL_REQUIRED` unless the approvals flow (PR 4) passes `approved: true`. No setting turns this off.
+
+The **Tools & access** page shows the same checks live. Its tester runs read tools and stops write tools at step 6, so trying a tool never changes data.
+
+### Bookings
+
+Calendars store weekly hours (weekdays, opening and closing time, slot length), and openings are computed in the workspace timezone, so demo data never goes stale. A partial unique index on `(resource_id, starts_at) WHERE status = 'confirmed'` means that when two runs race for the same slot, exactly one of them wins.
+
 ## Tenancy & auth model
 
 - Every user belongs to exactly one workspace. The session (an httpOnly JWT cookie) carries the user ID and the workspace ID. `requireAuth` re-checks both against the database on **every** request.
@@ -89,3 +119,11 @@ The matrix lives in `backend/src/constants/roles.ts` and is served to the client
 | POST | `/api/auth/logout` | any |
 | GET | `/api/workspace/members` | `workspace:read` (own workspace only) |
 | GET | `/api/workspace/roles` | `workspace:read` |
+| GET | `/api/tools` | `workspace:read` (tools, policies and what *you* may call) |
+| PUT | `/api/tools/:name/policy` `{ enabled, allowedRoles }` | `tools:manage` |
+| POST | `/api/tools/:name/test` `{ input }` | `runs:create`, then the per-tool check (write tools stop at approval) |
+| GET | `/api/crm/contacts?search=` | `workspace:read` |
+| GET | `/api/crm/tasks?status=` | `workspace:read` |
+| GET | `/api/crm/bookings` | `workspace:read` (calendars and upcoming bookings) |
+| GET | `/api/crm/bookings/openings?resourceId=&date=&days=` | `workspace:read` |
+| GET | `/api/crm/emails` | `workspace:read` |
