@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env, isProd } from './config/env';
+import { failInterruptedRuns } from './agent/runner';
 import { errorHandler, notFound } from './middlewares/errorHandler';
 import { sequelize } from './models';
 import { router } from './routes';
@@ -26,6 +27,12 @@ app.use(errorHandler);
 async function start() {
   await sequelize.authenticate();
   console.log('Database connected');
+
+  const interrupted = await failInterruptedRuns();
+
+  if (interrupted) {
+    console.log(`Marked ${interrupted} interrupted run(s) as failed`);
+  }
 
   app.listen(env.PORT, () => {
     console.log(`🚀 API running on port ${env.PORT}`);

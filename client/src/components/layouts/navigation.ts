@@ -26,8 +26,8 @@ export const NAV: NavSection[] = [
     label: 'Agent',
     items: [
       { href: Links.index, label: 'Overview', Icon: SpaceDashboardOutlined },
-      { href: Links.agent.index, label: 'Agent console', Icon: SmartToyOutlined, soon: true },
-      { href: Links.runs.index, label: 'Run log', Icon: HistoryOutlined, soon: true },
+      { href: Links.agent.index, label: 'Agent console', Icon: SmartToyOutlined },
+      { href: Links.runs.index, label: 'Run log', Icon: HistoryOutlined },
       { href: Links.approvals.index, label: 'Approvals', Icon: FactCheckOutlined, soon: true },
       { href: Links.tools.index, label: 'Tools & access', Icon: Tune },
     ],

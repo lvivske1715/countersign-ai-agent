@@ -7,6 +7,13 @@ export const apiPaths = {
   workspace: {
     members: () => '/workspace/members',
     roles: () => '/workspace/roles',
+    spendCap: () => '/workspace/spend-cap',
+  },
+  runs: {
+    list: () => '/runs',
+    config: () => '/runs/config',
+    detail: (id: string) => `/runs/${encodeURIComponent(id)}`,
+    cancel: (id: string) => `/runs/${encodeURIComponent(id)}/cancel`,
   },
   tools: {
     list: () => '/tools',

@@ -4,13 +4,13 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
 import Grid from '@mui/material/Grid';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageStack } from '@/components/ui/PageStack';
+import { StatCard } from '@/components/ui/StatCard';
 import { type Tool, type ToolKind, useTools } from '@/api';
 import { usePermission } from '@/hooks/usePermission';
 import { getErrorMessage } from '@/lib/getErrorMessage';
@@ -18,21 +18,6 @@ import { KIND_META } from '../utils/toolMeta';
 import { ToolAccessDialog } from './ToolAccessDialog';
 import { ToolCard } from './ToolCard';
 import { ToolTester } from './ToolTester';
-
-function Stat({ value, label, color }: { value: string; label: string; color?: string }) {
-  return (
-    <Card sx={{ px: 2.5, py: 2, height: '100%' }}>
-      <Typography
-        sx={{ fontSize: 28, fontWeight: 650, letterSpacing: '-0.03em', lineHeight: 1.1, color }}
-      >
-        {value}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-        {label}
-      </Typography>
-    </Card>
-  );
-}
 
 function KindSection({
   kind,
@@ -113,24 +98,24 @@ export function ToolsPage() {
         <>
           <Grid container spacing={2}>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Stat value={String(list.length)} label="Tools available to the agent" />
+              <StatCard value={String(list.length)} label="Tools available to the agent" />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Stat
+              <StatCard
                 value={String(list.filter((t) => t.kind === 'read').length)}
                 label="Read-only"
                 color="var(--mui-palette-success-main)"
               />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Stat
+              <StatCard
                 value={String(list.filter((t) => t.requiresApproval).length)}
                 label="Need a person’s approval"
                 color="var(--mui-palette-warning-main)"
               />
             </Grid>
             <Grid size={{ xs: 6, md: 3 }}>
-              <Stat value={`${available}/${list.length}`} label="You may use" />
+              <StatCard value={`${available}/${list.length}`} label="You may use" />
             </Grid>
           </Grid>
 
