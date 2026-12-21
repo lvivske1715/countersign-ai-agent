@@ -24,7 +24,7 @@ npm run db:up             # postgres:17 on localhost:5546 (creates `countersign`
 
 ```bash
 cd backend
-cp .env.example .env      # set JWT_SECRET: `openssl rand -hex 32`
+cp .env.example .env      # set JWT_SECRET (`openssl rand -hex 32`) and ANTHROPIC_API_KEY
 npm install
 npm run db:setup          # migrations + two demo workspaces with CRM data
 npm run dev               # http://localhost:4000
@@ -34,7 +34,7 @@ npm run dev               # http://localhost:4000
 | --- | --- |
 | `npm run db:migrate` / `db:migrate:undo` | Apply / revert the last migration |
 | `npm run db:seed` | Seed the demo workspaces, users, contacts, calendars, tasks and emails |
-| `npm test` | Integration tests against the `countersign_test` database |
+| `npm test` | Integration tests against the `countersign_test` database (the agent tests use a scripted model, so no API key or spend) |
 | `npm run lint` / `typecheck` | ESLint / TypeScript |
 | `npm run build && npm start` | Production build |
 
@@ -102,6 +102,33 @@ The **Tools & access** page shows the same checks live. Its tester runs read too
 
 Calendars store weekly hours (weekdays, opening and closing time, slot length), and openings are computed in the workspace timezone, so demo data never goes stale. A partial unique index on `(resource_id, starts_at) WHERE status = 'confirmed'` means that when two runs race for the same slot, exactly one of them wins.
 
+## Agent runs
+
+A run is one task given to Claude (`claude-opus-5-5` by default, `AGENT_MODEL` to change it) through the Messages API with tool use. The loop lives in `backend/src/agent/runner.ts` and runs on the server, in the background of the request that started it. The console polls the run while it works.
+
+1. **Start.** `POST /api/runs` checks `runs:create`, the spending limit against the workspace cap, and that at most three runs are going in the workspace at once. The model is given only the tools the caller may use at that moment.
+2. **Each model call.** Claude sees a fixed system prompt (identical across runs, so it's cached) and the task, prefixed with the current time in the workspace's timezone. Adaptive thinking is on, and its summary is kept in the log. Server-side refusal fallback is on (`fallbacks: "default"`), and a fallback model's tokens are priced at that model's own rate.
+3. **Each tool call.** Every tool gets a required `reason` field: the model's one-sentence reason, stored as the step's "why" and shown to whoever approves it. The rest of the input goes through the per-tool check above: role re-read from the database, the tool's policy, then the schema. If the check fails, the error goes back to the model as an error result, so it can adjust or explain.
+   - **Read tools** run, and their result goes back to the model.
+   - **Write tools** never run here. The step is recorded as `pending`, and once every other call in that turn has run, the run stops at `awaiting_approval`. The conversation is saved, so PR 4 can resume it once a person decides.
+4. **End.** The run ends `completed` (with the model's summary), `failed` (refusal, API error, or 12 model calls), `cancelled`, or `budget_exceeded`.
+
+### The spending limit
+
+Costs are calculated from the API's own `usage` numbers: input, output, cache reads and cache writes, each at the model's per-million-token price (`backend/src/constants/agent.ts`). Amounts are stored as integer micro-dollars. A model missing from the price table is charged at the highest rate in it.
+
+Before **every** model call, the runner:
+
+1. estimates the request's input cost on the high side (about 3 characters per token, at the cache-write rate),
+2. sets the call's `max_tokens` to what the remaining budget can pay for at the output price (8,000 at most), and
+3. stops the run with `budget_exceeded` if that leaves room for fewer than 1,024 tokens.
+
+So a single call's worst case, with every output token used, still fits in what's left, and the run stops *before* the call that could overspend, not after. If a reply is cut short because the budget cap was its `max_tokens`, any tool call in it is discarded, never run. Admins set the cap per run for the workspace (`budget:manage`). Operators can pick a lower limit for each run, never a higher one.
+
+### Cancelling and restarts
+
+`POST /api/runs/:id/cancel` marks the run cancelled, aborts its in-flight API request, and skips any pending actions. Runs left `running` when the server stops are marked failed (`INTERRUPTED`) on the next start; paused runs keep their state. (This assumes one API process. Running several needs a job queue.)
+
 ## Tenancy & auth model
 
 - Every user belongs to exactly one workspace. The session (an httpOnly JWT cookie) carries the user ID and the workspace ID. `requireAuth` re-checks both against the database on **every** request.
@@ -119,6 +146,12 @@ Calendars store weekly hours (weekdays, opening and closing time, slot length), 
 | POST | `/api/auth/logout` | any |
 | GET | `/api/workspace/members` | `workspace:read` (own workspace only) |
 | GET | `/api/workspace/roles` | `workspace:read` |
+| PUT | `/api/workspace/spend-cap` `{ runSpendCapUsd }` | `budget:manage` |
+| GET | `/api/runs/config` | `runs:read` (model, prices, cap, whether an API key is set) |
+| GET | `/api/runs?status=&mine=&limit=` | `runs:read` (runs plus totals by status and spend) |
+| POST | `/api/runs` `{ prompt, spendLimitUsd? }` | `runs:create` |
+| GET | `/api/runs/:id` | `runs:read` (the run and every step) |
+| POST | `/api/runs/:id/cancel` | `runs:cancel` |
 | GET | `/api/tools` | `workspace:read` (tools, policies and what *you* may call) |
 | PUT | `/api/tools/:name/policy` `{ enabled, allowedRoles }` | `tools:manage` |
 | POST | `/api/tools/:name/test` `{ input }` | `runs:create`, then the per-tool check (write tools stop at approval) |

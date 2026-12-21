@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { DEFAULT_AGENT_MODEL } from '../constants/agent';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -9,6 +10,10 @@ const schema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(7),
   CLIENT_URL: z.url().default('http://localhost:3000'),
   DEMO_PASSWORD: z.string().min(8).default('demo-password'),
+  // Read by the Anthropic SDK itself; checked here only to tell the app whether runs can start.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_AUTH_TOKEN: z.string().optional(),
+  AGENT_MODEL: z.string().min(1).default(DEFAULT_AGENT_MODEL),
 });
 
 const parsed = schema.safeParse(process.env);

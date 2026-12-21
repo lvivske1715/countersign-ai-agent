@@ -3,6 +3,8 @@ import { Booking } from './Booking';
 import { BookingResource } from './BookingResource';
 import { Contact } from './Contact';
 import { Email } from './Email';
+import { Run } from './Run';
+import { RunStep } from './RunStep';
 import { Task } from './Task';
 import { ToolPolicy } from './ToolPolicy';
 import { User } from './User';
@@ -16,6 +18,8 @@ BookingResource.initModel(sequelize);
 Booking.initModel(sequelize);
 Email.initModel(sequelize);
 ToolPolicy.initModel(sequelize);
+Run.initModel(sequelize);
+RunStep.initModel(sequelize);
 
 Workspace.hasMany(User, { as: 'users', foreignKey: 'workspaceId' });
 User.belongsTo(Workspace, { as: 'workspace', foreignKey: 'workspaceId' });
@@ -25,4 +29,19 @@ Booking.belongsTo(Contact, { as: 'contact', foreignKey: 'contactId' });
 Booking.belongsTo(BookingResource, { as: 'resource', foreignKey: 'resourceId' });
 Email.belongsTo(Contact, { as: 'contact', foreignKey: 'contactId' });
 
-export { Booking, BookingResource, Contact, Email, sequelize, Task, ToolPolicy, User, Workspace };
+Run.belongsTo(User, { as: 'createdBy', foreignKey: 'createdById' });
+Run.hasMany(RunStep, { as: 'steps', foreignKey: 'runId' });
+
+export {
+  Booking,
+  BookingResource,
+  Contact,
+  Email,
+  Run,
+  RunStep,
+  sequelize,
+  Task,
+  ToolPolicy,
+  User,
+  Workspace,
+};

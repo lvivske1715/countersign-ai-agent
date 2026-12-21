@@ -1,4 +1,4 @@
-import type { OpeningsParams, TaskStatus } from './types';
+import type { OpeningsParams, RunsParams, TaskStatus } from './types';
 
 export const queryKeys = {
   auth: {
@@ -9,6 +9,13 @@ export const queryKeys = {
     all: ['workspace'] as const,
     members: () => ['workspace', 'members'] as const,
     roles: () => ['workspace', 'roles'] as const,
+  },
+  runs: {
+    all: ['runs'] as const,
+    lists: () => ['runs', 'list'] as const,
+    list: (params: RunsParams) => ['runs', 'list', params] as const,
+    detail: (id: string) => ['runs', 'detail', id] as const,
+    config: () => ['runs', 'config'] as const,
   },
   tools: {
     all: ['tools'] as const,

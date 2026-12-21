@@ -264,7 +264,7 @@ interface ExecuteOptions {
   approved?: boolean;
 }
 
-async function runPrepared(ctx: ToolContext, { tool, input }: PreparedCall) {
+export async function runPrepared(ctx: ToolContext, { tool, input }: PreparedCall) {
   return sequelize.transaction((transaction) => tool.run({ ...ctx, transaction }, input));
 }
 

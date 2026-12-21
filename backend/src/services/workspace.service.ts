@@ -1,3 +1,4 @@
+import { MICROS_PER_USD } from '../constants/agent';
 import {
   PERMISSION_LABELS,
   PERMISSIONS,
@@ -16,6 +17,8 @@ export interface PublicWorkspace {
   slug: string;
   description: string;
   timezone: string;
+  /** The most one agent run may spend. */
+  runSpendCapUsd: number;
 }
 
 export function toPublicWorkspace(workspace: Workspace): PublicWorkspace {
@@ -25,6 +28,7 @@ export function toPublicWorkspace(workspace: Workspace): PublicWorkspace {
     slug: workspace.slug,
     description: workspace.description,
     timezone: workspace.timezone,
+    runSpendCapUsd: workspace.runSpendCapMicros / MICROS_PER_USD,
   };
 }
 

@@ -24,6 +24,7 @@ export interface Workspace {
   slug: string;
   description: string;
   timezone: string;
+  runSpendCapUsd: number;
 }
 
 export interface Session {
