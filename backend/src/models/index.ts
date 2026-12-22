@@ -31,6 +31,8 @@ Email.belongsTo(Contact, { as: 'contact', foreignKey: 'contactId' });
 
 Run.belongsTo(User, { as: 'createdBy', foreignKey: 'createdById' });
 Run.hasMany(RunStep, { as: 'steps', foreignKey: 'runId' });
+RunStep.belongsTo(Run, { as: 'run', foreignKey: 'runId' });
+RunStep.belongsTo(User, { as: 'decidedBy', foreignKey: 'decidedById' });
 
 export {
   Booking,

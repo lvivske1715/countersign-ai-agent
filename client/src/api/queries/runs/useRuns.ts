@@ -11,6 +11,10 @@ export function useRuns(params: RunsParams = {}) {
     queryFn: () => apiClient.get<RunsResponse>(apiPaths.runs.list(), { ...params }),
     placeholderData: keepPreviousData,
     refetchInterval: (query) =>
-      query.state.data?.runs.some((run) => run.status === 'running') ? 2_000 : false,
+      query.state.data?.runs.some((run) => run.status === 'running')
+        ? 2_000
+        : query.state.data?.runs.some((run) => run.status === 'awaiting_approval')
+          ? 5_000
+          : false,
   });
 }

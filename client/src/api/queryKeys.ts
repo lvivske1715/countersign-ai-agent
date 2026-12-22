@@ -1,4 +1,4 @@
-import type { OpeningsParams, RunsParams, TaskStatus } from './types';
+import type { ApprovalView, OpeningsParams, RunsParams, TaskStatus } from './types';
 
 export const queryKeys = {
   auth: {
@@ -16,6 +16,10 @@ export const queryKeys = {
     list: (params: RunsParams) => ['runs', 'list', params] as const,
     detail: (id: string) => ['runs', 'detail', id] as const,
     config: () => ['runs', 'config'] as const,
+  },
+  approvals: {
+    all: ['approvals'] as const,
+    list: (view: ApprovalView) => ['approvals', 'list', view] as const,
   },
   tools: {
     all: ['tools'] as const,

@@ -15,6 +15,10 @@ export const apiPaths = {
     detail: (id: string) => `/runs/${encodeURIComponent(id)}`,
     cancel: (id: string) => `/runs/${encodeURIComponent(id)}/cancel`,
   },
+  approvals: {
+    list: () => '/approvals',
+    decision: (stepId: string) => `/approvals/${encodeURIComponent(stepId)}/decision`,
+  },
   tools: {
     list: () => '/tools',
     policy: (name: string) => `/tools/${encodeURIComponent(name)}/policy`,

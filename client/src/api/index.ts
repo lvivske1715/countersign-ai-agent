@@ -4,6 +4,7 @@ export * from './queryClient';
 export * from './queryKeys';
 export * from './types';
 
+export * from './queries/approvals/useApprovals';
 export * from './queries/auth/useSession';
 export * from './queries/crm/useBookings';
 export * from './queries/crm/useContacts';
@@ -17,6 +18,7 @@ export * from './queries/tools/useTools';
 export * from './queries/workspace/useMembers';
 export * from './queries/workspace/useRoleMatrix';
 
+export * from './mutations/approvals/useDecide';
 export * from './mutations/auth/useLogin';
 export * from './mutations/auth/useLogout';
 export * from './mutations/runs/useCancelRun';

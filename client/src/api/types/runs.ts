@@ -2,7 +2,7 @@ export type RunStatus =
   'running' | 'awaiting_approval' | 'completed' | 'failed' | 'cancelled' | 'budget_exceeded';
 
 export type StepKind = 'model' | 'tool' | 'notice';
-export type StepStatus = 'ok' | 'error' | 'denied' | 'pending' | 'skipped';
+export type StepStatus = 'ok' | 'error' | 'denied' | 'pending' | 'rejected' | 'skipped';
 
 export interface ApiErrorInfo {
   code: string;
@@ -58,7 +58,16 @@ export interface RunStep {
   cacheWriteTokens: number;
   costUsd: number;
   durationMs: number;
+  decision: StepDecision | null;
+  approval: { allowed: boolean; message: string | null } | null;
   createdAt: string;
+}
+
+export interface StepDecision {
+  decision: 'approved' | 'rejected';
+  by: { id: string; name: string } | null;
+  at: string;
+  note: string | null;
 }
 
 export interface RunStats {
