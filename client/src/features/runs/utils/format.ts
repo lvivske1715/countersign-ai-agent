@@ -4,7 +4,7 @@ export function formatUsd(value: number) {
     return '$0.00';
   }
 
-  if (value < 0.01) {
+  if (Number(value.toFixed(4)) < 0.01) {
     return `$${value.toFixed(4)}`;
   }
 

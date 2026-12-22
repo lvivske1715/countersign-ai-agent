@@ -86,7 +86,8 @@ function Outcome({ run, steps }: { run: Run; steps: RunStep[] }) {
           Waiting for approval on {pending} action{pending === 1 ? '' : 's'}
         </AlertTitle>
         The agent asked to change data. The run stays paused, and nothing changes, until a person
-        with the “Approve or reject actions” permission decides.
+        with the “Approve or reject actions” permission decides on each action below. Once all are
+        decided, the agent carries on with the results.
       </Alert>
     );
   }
@@ -235,7 +236,12 @@ export function RunDetailPage({ id }: { id: string }) {
         fill={false}
       >
         {steps.length || working ? (
-          <StepTimeline steps={steps} working={working} />
+          <StepTimeline
+            steps={steps}
+            working={working}
+            runId={run.id}
+            paused={run.status === 'awaiting_approval'}
+          />
         ) : (
           <Typography variant="body2" color="text.secondary">
             No steps were recorded.

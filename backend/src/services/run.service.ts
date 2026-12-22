@@ -7,7 +7,7 @@ import { env } from '../config/env';
 import { ACTIVE_RUN_STATUSES, RUN_LIMITS, RUN_STATUSES, type RunStatus } from '../constants/agent';
 import { Run, RunStep, sequelize, type User, type Workspace } from '../models';
 import { HttpError } from '../utils/HttpError';
-import { listTools } from './tool.service';
+import { listTools, type ToolAccess, toolAccessFor } from './tool.service';
 
 export interface PublicRun {
   id: string;
@@ -55,7 +55,29 @@ export function toPublicRun(run: Run, toolsUsed: string[] = []): PublicRun {
   };
 }
 
-export function toPublicStep(step: RunStep) {
+export interface StepDecision {
+  decision: 'approved' | 'rejected';
+  by: { id: string; name: string } | null;
+  at: Date;
+  note: string | null;
+}
+
+function decisionOf(step: RunStep): StepDecision | null {
+  if (!step.decidedAt) {
+    return null;
+  }
+
+  return {
+    decision: step.status === 'rejected' ? 'rejected' : 'approved',
+    by: step.decidedBy ? { id: step.decidedBy.id, name: step.decidedBy.name } : null,
+    at: step.decidedAt,
+    note: step.decisionNote,
+  };
+}
+
+export function toPublicStep(step: RunStep, access?: Map<string, ToolAccess>) {
+  const toolAccess = step.toolName ? access?.get(step.toolName) : undefined;
+
   return {
     id: step.id,
     position: step.position,
@@ -79,6 +101,13 @@ export function toPublicStep(step: RunStep) {
     cacheWriteTokens: step.cacheWriteTokens,
     costUsd: toUsd(step.costMicros),
     durationMs: step.durationMs,
+    decision: decisionOf(step),
+    approval:
+      step.status === 'pending' && toolAccess
+        ? toolAccess.allowed
+          ? { allowed: true, message: null }
+          : { allowed: false, message: toolAccess.message }
+        : null,
     createdAt: step.createdAt,
   };
 }
@@ -282,13 +311,23 @@ async function findRun(workspace: Workspace, id: string) {
   return run;
 }
 
-export async function getRun(workspace: Workspace, id: string) {
+export async function getRun(user: User, workspace: Workspace, id: string) {
   const run = await findRun(workspace, id);
-  const steps = await RunStep.findAll({ where: { runId: run.id }, order: [['position', 'ASC']] });
+  const [steps, access] = await Promise.all([
+    RunStep.findAll({
+      where: { runId: run.id },
+      include: [{ association: 'decidedBy', attributes: ['id', 'name'] }],
+      order: [['position', 'ASC']],
+    }),
+    toolAccessFor(user, workspace),
+  ]);
 
   const used = [...new Set(steps.flatMap((step) => (step.toolName ? [step.toolName] : [])))];
 
-  return { run: toPublicRun(run, used), steps: steps.map(toPublicStep) };
+  return {
+    run: toPublicRun(run, used),
+    steps: steps.map((step) => toPublicStep(step, access)),
+  };
 }
 
 export async function cancelRun(user: User, workspace: Workspace, id: string) {
@@ -311,7 +350,7 @@ export async function cancelRun(user: User, workspace: Workspace, id: string) {
   await RunStep.update({ status: 'skipped' }, { where: { runId: run.id, status: 'pending' } });
   abortRun(run.id);
 
-  return getRun(workspace, id);
+  return getRun(user, workspace, id);
 }
 
 export async function updateSpendCap(workspace: Workspace, capUsd: number) {

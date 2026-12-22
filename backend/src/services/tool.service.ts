@@ -1,5 +1,6 @@
 import type { Transaction } from 'sequelize';
 import { ZodError } from 'zod';
+import type { StepStatus } from '../constants/agent';
 import { hasPermission, type UserRole } from '../constants/roles';
 import { TOOL_ROLES, type ToolAccessDenial, type ToolRole } from '../constants/tools';
 import { sequelize, ToolPolicy, User, type Workspace } from '../models';
@@ -130,6 +131,17 @@ async function toToolView(tool: ToolDefinition, ctx: ToolContext, policy: Effect
     policy,
     access: evaluateAccess(ctx.user.role, policy),
   } satisfies ToolView;
+}
+
+export async function toolAccessFor(user: User, workspace: Workspace) {
+  const rows = await loadPolicies(workspace.id);
+
+  return new Map(
+    TOOLS.map((tool) => [
+      tool.name,
+      evaluateAccess(user.role, effectivePolicy(tool, rows.get(tool.name))),
+    ]),
+  );
 }
 
 export async function listTools(user: User, workspace: Workspace) {
@@ -265,7 +277,29 @@ interface ExecuteOptions {
 }
 
 export async function runPrepared(ctx: ToolContext, { tool, input }: PreparedCall) {
-  return sequelize.transaction((transaction) => tool.run({ ...ctx, transaction }, input));
+  return sequelize.transaction({ transaction: ctx.transaction ?? null }, (transaction) =>
+    tool.run({ ...ctx, transaction }, input),
+  );
+}
+
+export function toolFailure(error: unknown): {
+  status: StepStatus;
+  errorCode: string;
+  errorMessage: string;
+} {
+  if (error instanceof HttpError) {
+    return {
+      status: error.status === 403 || error.code === 'TOOL_NOT_FOUND' ? 'denied' : 'error',
+      errorCode: error.code ?? 'TOOL_ERROR',
+      errorMessage: error.message,
+    };
+  }
+
+  return {
+    status: 'error',
+    errorCode: 'TOOL_FAILED',
+    errorMessage: 'The tool failed unexpectedly.',
+  };
 }
 
 export async function executeTool(

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { sequelize } from '../models';
+import { approvalsRouter } from './approvals.routes';
 import { authRouter } from './auth.routes';
 import { crmRouter } from './crm.routes';
 import { runsRouter } from './runs.routes';
@@ -21,4 +22,5 @@ router.use('/auth', authRouter);
 router.use('/workspace', workspaceRouter);
 router.use('/tools', toolsRouter);
 router.use('/runs', runsRouter);
+router.use('/approvals', approvalsRouter);
 router.use('/crm', crmRouter);

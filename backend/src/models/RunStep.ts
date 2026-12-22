@@ -5,10 +5,12 @@ import {
   type InferAttributes,
   type InferCreationAttributes,
   Model,
+  type NonAttribute,
   type Sequelize,
 } from 'sequelize';
 import { STEP_KINDS, STEP_STATUSES, type StepKind, type StepStatus } from '../constants/agent';
 import type { Run } from './Run';
+import type { User } from './User';
 
 /** One line of a run's log: a model call, a tool call, or the reason the run stopped. */
 export class RunStep extends Model<InferAttributes<RunStep>, InferCreationAttributes<RunStep>> {
@@ -42,6 +44,11 @@ export class RunStep extends Model<InferAttributes<RunStep>, InferCreationAttrib
   declare cacheWriteTokens: CreationOptional<number>;
   declare costMicros: CreationOptional<number>;
   declare durationMs: CreationOptional<number>;
+  declare decidedById: ForeignKey<User['id']> | null;
+  declare decidedAt: CreationOptional<Date | null>;
+  declare decisionNote: CreationOptional<string | null>;
+  declare decidedBy?: NonAttribute<User | null>;
+  declare run?: NonAttribute<Run>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 
@@ -79,6 +86,9 @@ export class RunStep extends Model<InferAttributes<RunStep>, InferCreationAttrib
         cacheWriteTokens: counter(),
         costMicros: counter(),
         durationMs: counter(),
+        decidedById: { type: DataTypes.UUID, allowNull: true },
+        decidedAt: { type: DataTypes.DATE, allowNull: true },
+        decisionNote: text(),
         createdAt: DataTypes.DATE,
         updatedAt: DataTypes.DATE,
       },

@@ -2,21 +2,21 @@
 
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import BuildOutlined from '@mui/icons-material/BuildOutlined';
-import ExpandMore from '@mui/icons-material/ExpandMore';
 import FlagOutlined from '@mui/icons-material/FlagOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
-import Collapse from '@mui/material/Collapse';
 import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { RunStep } from '@/api';
 import { JsonBlock } from '@/components/ui/JsonBlock';
 import { TOOL_ICONS } from '@/features/tools/utils/toolMeta';
 import { formatDuration, formatTokens, formatUsd } from '../utils/format';
 import { STEP_STATUS_META } from '../utils/runMeta';
+import { Disclosure, ReasonBlock } from './StepParts';
+import { ApprovalActions } from '@/features/approvals/components/ApprovalActions';
+import { DecisionNote } from '@/features/approvals/components/DecisionNote';
 
 type Tone = 'primary' | 'success' | 'warning' | 'error' | 'default';
 
@@ -67,42 +67,6 @@ function Meta({ children }: { children: ReactNode }) {
     <Typography variant="mono" color="text.secondary" sx={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>
       {children}
     </Typography>
-  );
-}
-
-function Disclosure({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Box sx={{ mt: 1.25 }}>
-      <ButtonBase
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        sx={{
-          gap: 0.5,
-          px: 0.75,
-          py: 0.25,
-          ml: -0.75,
-          borderRadius: 1.5,
-          color: 'text.secondary',
-          fontSize: 13,
-          fontWeight: 600,
-          '&:hover': { color: 'text.primary', bgcolor: 'action.hover' },
-        }}
-      >
-        <ExpandMore
-          sx={{
-            fontSize: 18,
-            transition: 'transform .2s',
-            transform: open ? 'none' : 'rotate(-90deg)',
-          }}
-        />
-        {label}
-      </ButtonBase>
-      <Collapse in={open} unmountOnExit>
-        <Box sx={{ pt: 1 }}>{children}</Box>
-      </Collapse>
-    </Box>
   );
 }
 
@@ -157,7 +121,7 @@ function ModelStep({ step }: { step: RunStep }) {
   );
 }
 
-function ToolStep({ step }: { step: RunStep }) {
+function ToolStep({ step, runId, paused }: { step: RunStep; runId: string; paused: boolean }) {
   const status = STEP_STATUS_META[step.status];
   const write = step.toolKind === 'write';
 
@@ -207,30 +171,10 @@ function ToolStep({ step }: { step: RunStep }) {
         </Typography>
       )}
 
-      <Box
-        sx={{
-          mt: 1.25,
-          pl: 1.5,
-          py: 0.25,
-          borderLeft: 3,
-          borderColor: 'primary.main',
-        }}
-      >
-        <Typography variant="kicker" color="text.secondary" sx={{ fontSize: 10.5 }}>
-          Why
-        </Typography>
-        <Typography variant="body2" sx={{ fontStyle: step.reason ? 'normal' : 'italic' }}>
-          {step.reason ?? 'The model gave no reason for this call.'}
-        </Typography>
-      </Box>
+      <ReasonBlock reason={step.reason} />
 
-      {step.status === 'pending' && (
-        <Alert severity="warning" variant="outlined" sx={{ mt: 1.5, bgcolor: 'transparent' }}>
-          The run is paused here. Nothing has changed yet: this call runs only after a person
-          approves it.
-        </Alert>
-      )}
-      {step.error && (
+      {step.decision && <DecisionNote decision={step.decision} />}
+      {step.error && step.status !== 'rejected' && (
         <Alert severity={step.status === 'denied' ? 'error' : 'warning'} sx={{ mt: 1.5 }}>
           <Box
             component="span"
@@ -273,6 +217,15 @@ function ToolStep({ step }: { step: RunStep }) {
           )}
         </Box>
       </Disclosure>
+      {step.status === 'pending' && (
+        <Box sx={{ mt: 1.75, display: 'grid', gap: 1.5 }}>
+          <Typography variant="body2" color="text.secondary">
+            The run is paused here. Nothing has changed yet: this call runs only after a person
+            approves it.
+          </Typography>
+          {paused && <ApprovalActions step={step} runId={runId} />}
+        </Box>
+      )}
     </Box>
   );
 }
@@ -303,7 +256,17 @@ function stepVisual(step: RunStep): { icon: ReactNode; tone: Tone } {
 }
 
 /** The run log: every model call and tool call in order, each with its reason and its cost. */
-export function StepTimeline({ steps, working }: { steps: RunStep[]; working: boolean }) {
+export function StepTimeline({
+  steps,
+  working,
+  runId,
+  paused = false,
+}: {
+  steps: RunStep[];
+  working: boolean;
+  runId: string;
+  paused?: boolean;
+}) {
   return (
     <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 2 }}>
       {steps.map((step, index) => {
@@ -324,7 +287,7 @@ export function StepTimeline({ steps, working }: { steps: RunStep[]; working: bo
             <Rail icon={icon} tone={tone} last={index === steps.length - 1 && !working} />
             <Box sx={{ pt: step.kind === 'tool' ? 0 : 0.75, minWidth: 0 }}>
               {step.kind === 'model' && <ModelStep step={step} />}
-              {step.kind === 'tool' && <ToolStep step={step} />}
+              {step.kind === 'tool' && <ToolStep step={step} runId={runId} paused={paused} />}
               {step.kind === 'notice' && <NoticeStep step={step} />}
             </Box>
           </Box>

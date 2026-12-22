@@ -1,10 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { RUN_LIMITS, type RunStatus, type StepStatus } from '../constants/agent';
+import { RUN_LIMITS, type RunStatus } from '../constants/agent';
 import { Run, RunStep, User, Workspace } from '../models';
-import { prepareToolCall, runPrepared } from '../services/tool.service';
+import { prepareToolCall, runPrepared, toolFailure } from '../services/tool.service';
 import { findTool } from '../tools/registry';
 import type { ToolContext } from '../tools/types';
-import { HttpError } from '../utils/HttpError';
 import { planTurn } from './budget';
 import { type AgentRequest, type AgentResponse, getLlmClient } from './llm';
 import { toUsd, usageOf } from './pricing';
@@ -388,26 +387,6 @@ function textOf(response: AgentResponse) {
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))
     .join('\n\n')
     .trim();
-}
-
-function toolFailure(error: unknown): {
-  status: StepStatus;
-  errorCode: string;
-  errorMessage: string;
-} {
-  if (error instanceof HttpError) {
-    return {
-      status: error.status === 403 || error.code === 'TOOL_NOT_FOUND' ? 'denied' : 'error',
-      errorCode: error.code ?? 'TOOL_ERROR',
-      errorMessage: error.message,
-    };
-  }
-
-  return {
-    status: 'error',
-    errorCode: 'TOOL_FAILED',
-    errorMessage: 'The tool failed unexpectedly.',
-  };
 }
 
 /** Turns an exception from the loop into the code and message stored on the run. */

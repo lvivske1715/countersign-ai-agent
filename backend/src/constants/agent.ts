@@ -18,15 +18,16 @@ export const ACTIVE_RUN_STATUSES = ['running', 'awaiting_approval'] as const sat
 export const STEP_KINDS = ['model', 'tool', 'notice'] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
-/**
- * `pending`: a write tool waiting for a person. `denied`: the server's permission check refused
- * the call. `skipped`: never ran because the run ended first.
- */
-export const STEP_STATUSES = ['ok', 'error', 'denied', 'pending', 'skipped'] as const;
+export const STEP_STATUSES = ['ok', 'error', 'denied', 'pending', 'rejected', 'skipped'] as const;
 export type StepStatus = (typeof STEP_STATUSES)[number];
 
 /** Money is stored in micro-dollars (1 USD = 1,000,000) so sums stay exact integers. */
 export const MICROS_PER_USD = 1_000_000;
+
+export const DECISIONS = ['approve', 'reject'] as const;
+export type Decision = (typeof DECISIONS)[number];
+
+export const DECISION_NOTE_MAX_LENGTH = 500;
 
 export const RUN_LIMITS = {
   /** A workspace's per-run cap when an admin hasn't set one. */

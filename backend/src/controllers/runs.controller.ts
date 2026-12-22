@@ -57,9 +57,9 @@ export async function start(req: Request, res: Response) {
 }
 
 export async function show(req: Request, res: Response) {
-  const { workspace } = getRequestContext(req);
+  const { user, workspace } = getRequestContext(req);
 
-  res.json(await runService.getRun(workspace, runId(req)));
+  res.json(await runService.getRun(user, workspace, runId(req)));
 }
 
 export async function cancel(req: Request, res: Response) {

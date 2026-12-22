@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Wordmark } from '@/components/ui/Logo';
 import { RoleChip } from '@/components/ui/RoleChip';
-import type { Session } from '@/api';
+import { type Session, useApprovals } from '@/api';
 import { Links } from '@/config/paths';
 import { NAV } from './navigation';
 
@@ -23,6 +23,8 @@ interface SidebarProps {
 export function Sidebar({ session, onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const { workspace, user } = session;
+  const approvals = useApprovals('pending');
+  const counts: Record<'approvals', number> = { approvals: approvals.data?.counts.pending ?? 0 };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: 2, overflowY: 'auto' }}>
@@ -69,17 +71,16 @@ export function Sidebar({ session, onNavigate }: SidebarProps) {
               {section.label}
             </Typography>
             <List disablePadding sx={{ display: 'grid', gap: 0.25 }}>
-              {section.items.map(({ href, label, Icon, soon }) => {
+              {section.items.map(({ href, label, Icon, badge }) => {
                 const active = href === Links.index ? pathname === href : pathname.startsWith(href);
 
                 return (
                   <ListItemButton
                     key={href}
-                    component={soon ? 'div' : Link}
-                    href={soon ? undefined : href}
-                    onClick={soon ? undefined : onNavigate}
+                    component={Link}
+                    href={href}
+                    onClick={onNavigate}
                     selected={active}
-                    disabled={soon}
                     aria-current={active ? 'page' : undefined}
                     sx={{
                       py: 0.9,
@@ -89,7 +90,6 @@ export function Sidebar({ session, onNavigate }: SidebarProps) {
                         '& .MuiListItemIcon-root': { color: 'inherit' },
                         '&:hover': { bgcolor: 'primary.dark' },
                       },
-                      '&.Mui-disabled': { opacity: 1, color: 'text.disabled' },
                     }}
                   >
                     <ListItemIcon sx={{ minWidth: 34, color: 'text.secondary' }}>
@@ -101,12 +101,13 @@ export function Sidebar({ session, onNavigate }: SidebarProps) {
                         primary: { sx: { fontSize: 14, fontWeight: active ? 600 : 500 } },
                       }}
                     />
-                    {soon && (
+                    {badge && counts[badge] > 0 && (
                       <Chip
-                        label="Soon"
+                        label={counts[badge]}
                         size="small"
-                        variant="outlined"
-                        sx={{ height: 18, fontSize: 10, color: 'text.disabled' }}
+                        color={active ? 'default' : 'warning'}
+                        aria-label={`${counts[badge]} waiting`}
+                        sx={{ height: 20, minWidth: 24, fontSize: 11.5, fontWeight: 700 }}
                       />
                     )}
                   </ListItemButton>

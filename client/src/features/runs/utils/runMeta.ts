@@ -64,6 +64,7 @@ export const STEP_STATUS_META: Record<StepStatus, { label: string; tone: Tone }>
   error: { label: 'Error', tone: 'error' },
   denied: { label: 'Denied by server', tone: 'error' },
   pending: { label: 'Waiting for approval', tone: 'warning' },
+  rejected: { label: 'Rejected', tone: 'error' },
   skipped: { label: 'Skipped', tone: 'default' },
 };
 
